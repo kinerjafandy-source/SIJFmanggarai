@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SIJF MANGGARAI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #004D98;
+      --secondary: #A50044;
+      --accent: #EDBB00;
+      --muted: #6b7280;
+      --card-radius: 15px;
+    }
+    body {
+      font-family: "OCR A Extended", monospace;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      margin: 0;
+    }
+    .hidden { display: none !important; }
+    .navbar-sijf {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .card-login {
+      width: 50%;
+      max-width: 450px;
+      margin: auto;
+      background: rgba(255,255,255,0.95);
+      padding: 40px;
+      border-radius: var(--card-radius);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+      color: var(--primary);
+    }
+    .menu-card {
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all .2s;
+      background: #fff;
+    }
+    .menu-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    }
+    .dash-card {
+      background: #fff;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      border: 1px solid #eee;
+    }
+    .muted { color: var(--muted); }
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .btn-primary {
+      background: var(--secondary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      padding: 12px 20px;
+      transition: all .3s ease;
+    }
+    .btn-primary:hover {
+      background: var(--primary);
+      transform: scale(1.05);
+    }
+    .btn-primary:active {
+      background: var(--accent);
+      transform: scale(0.98);
+    }
+    .badge-status {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      display: inline-block;
+    }
+    .status-pending { background: #FFC107; color: #000; }
+    .status-diterima { background: #28A745; color: #fff; }
+    .status-ditolak { background: #DC3545; color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column">
+    <div class="spinner-border text-primary" style="width:3rem;height:3rem"></div>
+    <div class="mt-3 fw-bold">Mohon tunggu, memproses...</div>
+  </div>
+
+  <!-- ========== LOGIN PAGE ========== -->
+  <div id="loginPage" class="login-container">
+    <div class="card-login text-center">
+      <img src="https://drive.google.com/thumbnail?sz=w500&id=1crwVFrbFX7dDFOKfb9StPCV20kBRqEpO" alt="logo" style="width:100px;margin-bottom:8px">
+      <h4 class="fw-bold mb-1">SIJF MANGGARAI</h4>
+      <p class="muted small mb-1">SISTEM INFORMASI JABATAN FUNGSIONAL</p>
+      <p class="muted small mb-3">KABUPATEN MANGGARAI</p>
+      
+      <form id="loginForm" onsubmit="event.preventDefault(); doLogin();">
+        <div class="mb-2 text-start">
+          <label class="form-label small">Username</label>
+          <input id="username" class="form-control" required placeholder="">
+        </div>
+        <div class="mb-3 text-start">
+          <label class="form-label small">Password</label>
+          <input id="password" type="password" class="form-control" required placeholder="">
+        </div>
+        <div class="d-grid gap-2">
+          <button class="btn btn-primary btn-lg" type="submit">MASUK</button>
+        </div>
+        <div class="mt-3 d-flex justify-content-between">
+          <a href="#" id="linkTrack" class="muted small">Lacak Status Usulan</a>
+          <a href="#" id="linkHelp" class="muted small">Bantuan</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== DASHBOARD ========== -->
+  <div id="appDashboard" class="hidden">
+    <div class="navbar-sijf d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <img src="https://drive.google.com/thumbnail?sz=w500&id=1crwVFrbFX7dDFOKfb9StPCV20kBRqEpO" style="width:34px;margin-right:10px">
+        <div class="fw-bold">SIJF Dashboard</div>
+      </div>
+      <div class="d-flex align-items-center">
+        <div id="displayUnit" class="me-3 text-uppercase fw-semibold"></div>
+        <button id="btnLogout" class="btn btn-sm btn-danger"><i class="fa-solid fa-power-off me-1"></i> Keluar</button>
+      </div>
+    </div>
+
+    <div class="container my-5">
+      <!-- MAIN MENU -->
+      <div id="mainMenuArea" class="row g-4 justify-content-center">
+        
+        <!-- Card Input Usulan (USER) -->
+        <div class="col-md-4">
+          <div class="card menu-card text-center p-4" onclick="openSubmitForm()">
+            <div class="card-body">
+              <div class="fs-1 text-primary mb-2"><i class="fa-solid fa-file-circle-plus"></i></div>
+              <h5 class="fw-bold">Input Usulan Baru</h5>
+              <p class="muted small m-0">Kirim usulan berkas fungsional baru.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Riwayat Usulan (USER) -->
+        <div class="col-md-4">
+          <div class="card menu-card text-center p-4" onclick="openRiwayat(UNIT_KERJA_AKTIF)">
+            <div class="card-body">
+              <div class="fs-1 text-success mb-2"><i class="fa-solid fa-clock-rotate-left"></i></div>
+              <h5 class="fw-bold">Riwayat Usulan</h5>
+              <p class="muted small m-0">Daftar usulan unit kerja Anda.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Informasi JF (USER) -->
+        <div class="col-md-4">
+          <div class="card menu-card text-center p-4" onclick="openInformasiJF()">
+            <div class="card-body">
+              <div class="fs-1 text-secondary mb-2"><i class="fa-solid fa-circle-info"></i></div>
+              <h5 class="fw-bold">Informasi JF</h5>
+              <p class="muted small m-0">Download panduan dan informasi JF.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Admin Panel (ADMIN ONLY) -->
+        <div class="col-md-4" id="adminCardArea" style="display:none">
+          <div class="card menu-card text-center p-4" onclick="renderAdminView()">
+            <div class="card-body">
+              <div class="fs-1 text-warning mb-2"><i class="fa-solid fa-user-shield"></i></div>
+              <h5 class="fw-bold">Panel Admin</h5>
+              <p class="muted small m-0">Akses verifikasi, rekap, dan export.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULIR USULAN -->
+      <div id="formulirUsulanArea" class="dash-card mt-4 hidden">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold m-0"><i class="fa-solid fa-file-pen me-2 text-primary"></i> Formulir Input Usulan</h5>
+          <button class="btn btn-sm btn-secondary" onclick="kembaliKeMenuUtama()">Kembali</button>
+        </div>
+        <form id="formInputUsulan" onsubmit="event.preventDefault(); prosesKirimUsulan();">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small">Nama Lengkap *</label>
+              <input id="namaPegawai" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">NIP (18 digit) *</label>
+              <input id="nipPegawai" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Pangkat *</label>
+              <select id="pangkatGol" class="form-select" required>
+                <option value="">-- Pilih --</option>
+                <option>Pengatur, II/c</option>
+                <option>Pengatur Tk. I, II/d</option>
+                <option>Penata Muda, III/a</option>
+                <option>Penata Muda Tk. I, III/b</option>
+                <option>Penata, III/c</option>
+                <option>Penata Tk. I, III/d</option>
+                <option>Pembina, IV/a</option>
+                <option>Pembina Tk. I, IV/b</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Jabatan *</label>
+              <input id="jabatanSaatIni" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Kategori *</label>
+              <select id="kategoriUsulan" class="form-select" required>
+                <option value="">-- Pilih --</option>
+                <option>Keahlian</option>
+                <option>Keterampilan</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Jenjang Dituju *</label>
+              <select id="jenjangDituju" class="form-select" required>
+                <option value="">-- Pilih --</option>
+                <option>Ahli Madya</option>
+                <option>Ahli Muda</option>
+                <option>Ahli Pertama</option>
+                <option>Penyelia</option>
+                <option>Mahir</option>
+                <option>Terampil</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Jenis Usulan *</label>
+              <select id="jenisUsulan" class="form-select" required>
+                <option value="">-- Pilih --</option>
+                <option>Pengangkatan Pertama</option>
+                <option>Kenaikan Jenjang</option>
+                <option>Perpindahan</option>
+                <option>Penyesuaian</option>
+              </select>
+            </div>
+
+            <div class="col-12 border-top pt-3">
+              <h6 class="fw-bold mb-3">Upload Dokumen (max 1 MB per file)</h6>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small">1. Surat Usulan (PDF) *</label>
+              <input id="fileUsulan" type="file" class="form-control" accept="application/pdf" onchange="cekUkuranFile(this)" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small">2. Rekomendasi (PDF)</label>
+              <input id="fileRekomendasi" type="file" class="form-control" accept="application/pdf" onchange="cekUkuranFile(this)">
+            </div>
+            <div class="col-12">
+              <label class="form-label small">3. SPTJM (PDF)</label>
+              <input id="fileSptjm" type="file" class="form-control" accept="application/pdf" onchange="cekUkuranFile(this)">
+            </div>
+            <div class="col-12">
+              <label class="form-label small">4. Peta Jabatan (PDF)</label>
+              <input id="filePeta" type="file" class="form-control" accept="application/pdf" onchange="cekUkuranFile(this)">
+            </div>
+            <div class="col-12">
+              <label class="form-label small">5. SERKOM (PDF)</label>
+              <input id="fileSerkom" type="file" class="form-control" accept="application/pdf" onchange="cekUkuranFile(this)">
+            </div>
+          </div>
+          <div class="mt-3 d-grid">
+            <button class="btn btn-primary btn-lg">Kirim Berkas Usulan</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- DASHBOARD CONTENT (dinamis) -->
+      <div id="dashboardContent" class="mt-4"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL LACAK STATUS ========== -->
+  <div class="modal fade" id="lacakModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-3">
+        <div class="modal-header border-0">
+          <h5 class="fw-bold m-0">Lacak Status Usulan</h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <small class="text-muted">Masukkan ID Tanda Terima untuk melacak status usulan Anda</small>
+          <input id="inputReceiptId" class="form-control mt-2 mb-3" placeholder="Contoh: SIJF-a1b2c3d4">
+          
+          <!-- Hasil Lacak -->
+          <div id="hasilLacakArea" class="hidden">
+            <div class="mb-2"><small class="muted">Nama</small><div id="lacakNama" class="fw-bold"></div></div>
+            <div class="mb-2"><small class="muted">NIP</small><div id="lacakNip"></div></div>
+            <div class="mb-2"><small class="muted">Jenis Usulan</small><div id="lacakJenis"></div></div>
+            <div class="mb-2"><small class="muted">Status</small><div id="lacakStatusBadge"></div></div>
+            <div class="mb-2"><small class="muted">Catatan</small><div id="lacakCatatan" class="text-danger"></div></div>
+          </div>
+          
+          <!-- Error -->
+          <div id="lacakErrorArea" class="hidden alert alert-danger small mb-0">ID Tanda Terima tidak ditemukan. Periksa kembali ID Anda.</div>
+          
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary" onclick="cariStatusUsulan()">Cari</button>
+            <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // ========== GLOBAL VARIABLES ==========
+    var UNIT_KERJA_AKTIF = '';
+    var CURRENT_ROLE = '';
+    var CURRENT_USERNAME = '';
+    var VERIFIKASI_CONTEXT = null;
+    var allUnits = [];
+
+    // ========== UTILITY FUNCTIONS ==========
+    function toggleLoading(show) {
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+    }
+
+    function cekUkuranFile(input) {
+      if (input.files && input.files[0]) {
+        var file = input.files[0];
+        var max = 1 * 1024 * 1024;
+        if (file.size > max) {
+          alert('Ukuran file terlalu besar (max 1 MB). File: ' + file.name);
+          input.value = '';
+        }
+      }
+    }
+
+    function formatStatusBadge(status) {
+      var badgeClass = '';
+      if (status === 'PENDING') badgeClass = 'status-pending';
+      else if (status === 'DITERIMA') badgeClass = 'status-diterima';
+      else if (status === 'DITOLAK') badgeClass = 'status-ditolak';
+      return '<span class="badge-status ' + badgeClass + '">' + status + '</span>';
+    }
+
+    // ========== LOGIN ==========
+    function doLogin() {
+      var user = document.getElementById('username').value.trim();
+      var pass = document.getElementById('password').value.trim();
+      if (!user || !pass) {
+        alert('Isi username dan password.');
+        return;
+      }
+      toggleLoading(true);
+      google.script.run.withSuccessHandler(function(res) {
+        toggleLoading(false);
+        if (res && res.success) {
+          UNIT_KERJA_AKTIF = res.unitKerja || '';
+          CURRENT_ROLE = res.role || 'USER';
+          CURRENT_USERNAME = user;
+          
+          document.getElementById('displayUnit').innerText = UNIT_KERJA_AKTIF;
+          document.getElementById('loginPage').classList.add('hidden');
+          document.getElementById('appDashboard').classList.remove('hidden');
+          document.getElementById('loginForm').reset();
+          
+          if (CURRENT_ROLE.toUpperCase() === 'ADMIN') {
+            document.getElementById('adminCardArea').style.display = 'block';
+            loadAllUnits();
+            renderAdminView();
+          } else {
+            document.getElementById('adminCardArea').style.display = 'none';
+            openRiwayat(UNIT_KERJA_AKTIF);
+          }
+        } else {
+          alert('Username atau password salah.');
+        }
+      }).withFailureHandler(function(e) {
+        toggleLoading(false);
+        console.error(e);
+        alert('Terjadi kesalahan. Silakan coba lagi.');
+      }).checkLogin(user, pass);
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', function() {
+      UNIT_KERJA_AKTIF = '';
+      CURRENT_ROLE = '';
+      CURRENT_USERNAME = '';
+      VERIFIKASI_CONTEXT = null;
+      document.getElementById('appDashboard').classList.add('hidden');
+      document.getElementById('loginPage').classList.remove('hidden');
+      document.getElementById('dashboardContent').innerHTML = '';
+      document.getElementById('formulirUsulanArea').classList.add('hidden');
+      document.getElementById('mainMenuArea').classList.remove('hidden');
+    });
+
+    // ========== LACAK STATUS (Login Page) ==========
+    document.getElementById('linkTrack').addEventListener('click', function(e) {
+      e.preventDefault();
+      var m = new bootstrap.Modal(document.getElementById('lacakModal'));
+      document.getElementById('inputReceiptId').value = '';
+      document.getElementById('hasilLacakArea').classList.add('hidden');
+      document.getElementById('lacakErrorArea').classList.add('hidden');
+      m.show();
+    });
+
+    function cariStatusUsulan() {
+      var id = document.getElementById('inputReceiptId').value.trim();
+      if (!id) {
+        alert('Masukkan ID Tanda Terima.');
+        return;
+      }
+      toggleLoading(true);
+      google.script.run.withSuccessHandler(function(res) {
+        toggleLoading(false);
+        if (res && res.success && res.nama) {
+          document.getElementById('lacakNama').innerText = res.nama || '-';
+          document.getElementById('lacakNip').innerText = res.nip || '-';
+          document.getElementById('lacakJenis').innerText = res.jenis || '-';
+          document.getElementById('lacakCatatan').innerText = res.catatan || '-';
+          
+          var badge = document.getElementById('lacakStatusBadge');
+          badge.innerHTML = formatStatusBadge(res.status || 'UNKNOWN');
+          
+          document.getElementById('lacakErrorArea').classList.add('hidden');
+          document.getElementById('hasilLacakArea').classList.remove('hidden');
+        } else {
+          document.getElementById('hasilLacakArea').classList.add('hidden');
+          document.getElementById('lacakErrorArea').classList.remove('hidden');
+        }
+      }).withFailureHandler(function(e) {
+        toggleLoading(false);
+        console.error(e);
+        document.getElementById('hasilLacakArea').classList.add('hidden');
+        document.getElementById('lacakErrorArea').classList.remove('hidden');
+      }).getUsulanDetail(id);
+    }
+
+    // ========== INPUT USULAN ==========
+    function openSubmitForm() {
+      document.getElementById('mainMenuArea').classList.add('hidden');
+      document.getElementById('formulirUsulanArea').classList.remove('hidden');
+      document.getElementById('dashboardContent').innerHTML = '';
+    }
+
+    function kembaliKeMenuUtama() {
+      document.getElementById('formulirUsulanArea').classList.add('hidden');
+      document.getElementById('mainMenuArea').classList.remove('hidden');
+      document.getElementById('formInputUsulan').reset();
+    }
+
+    function prosesKirimUsulan() {
+      var form = {
+        unitKerja: UNIT_KERJA_AKTIF,
+        nama: document.getElementById('namaPegawai').value.trim(),
+        nip: document.getElementById('nipPegawai').value.trim(),
+        pangkat: document.getElementById('pangkatGol').value,
+        jabatan: document.getElementById('jabatanSaatIni').value.trim(),
+        kategori: document.getElementById('kategoriUsulan').value,
+        jenjang: document.getElementById('jenjangDituju').value,
+        jenisUsulan: document.getElementById('jenisUsulan').value
+      };
+
+      if (!form.unitKerja || !form.nama || !form.nip || !form.jenisUsulan) {
+        alert('Lengkapi semua field wajib.');
+        return;
+      }
+      if (!/^\d{18}$/.test(form.nip)) {
+        alert('NIP harus 18 digit.');
+        return;
+      }
+
+      // Mapping file input dengan key yang benar
+      var fileInputs = [
+        { id: 'fileUsulan', key: 'usulan' },
+        { id: 'fileRekomendasi', key: 'rekomendasi' },
+        { id: 'fileSptjm', key: 'sptjm' },
+        { id: 'filePeta', key: 'peta' },
+        { id: 'fileSerkom', key: 'serkom' }
+      ];
+
+      var readers = [];
+      fileInputs.forEach(function(input) {
+        var el = document.getElementById(input.id);
+        if (el && el.files && el.files[0]) {
+          (function(file, key) {
+            readers.push(new Promise(function(resolve) {
+              var r = new FileReader();
+              r.onload = function(e) {
+                resolve({ data: e.target.result, key: key });
+              };
+              r.onerror = function() {
+                resolve(null);
+              };
+              r.readAsDataURL(file);
+            }));
+          })(el.files[0], input.key);
+        }
+      });
+
+      if (readers.length === 0) {
+        alert('Unggah minimal 1 file PDF.');
+        return;
+      }
+
+      toggleLoading(true);
+
+      Promise.all(readers).then(function(loaded) {
+        var filesObj = {};
+        loaded.forEach(function(item) {
+          if (item) filesObj[item.key] = { data: item.data };
+        });
+
+        google.script.run.withSuccessHandler(function(res) {
+          toggleLoading(false);
+          if (res && res.success) {
+            alert('Berkas berhasil terkirim!\nID Tanda Terima: ' + res.receiptId + '\n\nSimpan ID ini untuk melacak status usulan Anda.');
+            kembaliKeMenuUtama();
+            setTimeout(function() {
+              openRiwayat(form.unitKerja);
+            }, 500);
+          } else {
+            alert('Gagal mengirim usulan: ' + (res && res.error || 'Unknown Error'));
+          }
+        }).withFailureHandler(function(e) {
+          toggleLoading(false);
+          alert('Terjadi kesalahan server.');
+          console.error(e);
+        }).submitUsulan(form, filesObj);
+      }).catch(function(err) {
+        toggleLoading(false);
+        alert('Gagal membaca file.');
+        console.error(err);
+      });
+    }
+
+    // ========== RIWAYAT USULAN ==========
+    function openRiwayat(unit) {
+      var target = document.getElementById('dashboardContent');
+      target.innerHTML = '<div class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat riwayat...</div></div>';
+      
+      google.script.run.withSuccessHandler(function(list) {
+        if (!list || list.length === 0) {
+          target.innerHTML = '<div class="dash-card p-3 mb-3"><h5 class="fw-bold mb-0">Riwayat Usulan</h5></div><div class="dash-card p-3"><div class="muted">Tidak ada riwayat usulan untuk unit Anda.</div></div>';
+          return;
+        }
+
+        var html = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center">'
+                 + '<h5 class="m-0 fw-bold">Riwayat Usulan</h5>'
+                 + '<button class="btn btn-sm btn-secondary" onclick="kembaliKeMenuUtama()">Kembali</button>'
+                 + '</div>';
+        html += '<div class="dash-card"><div class="table-responsive"><table class="table table-sm mb-0">'
+             + '<thead><tr><th>Tanggal</th><th>Nama</th><th>NIP</th><th>Jenis</th><th>Status</th><th>Tanda Terima</th></tr></thead><tbody>';
+        
+        list.forEach(function(r) {
+          html += '<tr>'
+               + '<td>' + (r.tanggal || '') + '</td>'
+               + '<td>' + (r.nama || '') + '</td>'
+               + '<td>' + (r.nip || '') + '</td>'
+               + '<td>' + (r.jenis || '') + '</td>'
+               + '<td>' + formatStatusBadge(r.status || 'UNKNOWN') + '</td>'
+               + '<td><small class="font-monospace">' + (r.receipt || '') + '</small></td>'
+               + '</tr>';
+        });
+        
+        html += '</tbody></table></div></div>';
+        target.innerHTML = html;
+      }).withFailureHandler(function(e) {
+        target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0">Gagal memuat riwayat usulan.</div></div>';
+        console.error(e);
+      }).getRiwayatUsulan(unit);
+    }
+
+    // ========== INFORMASI JF ==========
+    function openInformasiJF() {
+      var target = document.getElementById('dashboardContent');
+      target.innerHTML = '<div class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat informasi JF...</div></div>';
+
+      google.script.run.withSuccessHandler(function(res) {
+        if (res && res.success && res.data) {
+          var html = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center'>'
+                   + '<h5 class="m-0 fw-bold">Informasi JF</h5>'
+                   + '<button class="btn btn-sm btn-secondary" onclick="kembaliKeMenuUtama()">Kembali</button>'
+                   + '</div>';
+          
+          res.data.forEach(function(item) {
+            html += '<div class="dash-card p-3 mb-3">'
+                 + '<div class="d-flex justify-content-between align-items-center">'
+                 + '<h6 class="fw-bold mb-0">' + (item.judul || '') + '</h6>'
+                 + '<a href="' + item.url + '" target="_blank" class="btn btn-sm btn-primary"><i class="fa-solid fa-download me-1"></i> Download PDF</a>'
+                 + '</div>'
+                 + '</div>';
+          });
+
+          target.innerHTML = html;
+        } else {
+          target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-warning mb-0">Informasi JF tidak tersedia.</div></div>';
+        }
+      }).withFailureHandler(function(e) {
+        target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0">Gagal memuat informasi JF.</div></div>';
+        console.error(e);
+      }).getInformasiJF();
+    }
+
+    // ========== ADMIN FUNCTIONS ==========
+    function loadAllUnits() {
+      google.script.run.withSuccessHandler(function(units) {
+        allUnits = units || [];
+        console.log('Units loaded:', allUnits);
+      }).getAllUnits();
+    }
+
+    function renderAdminView() {
+      document.getElementById('mainMenuArea').classList.add('hidden');
+      var target = document.getElementById('dashboardContent');
+      
+      var html = '<div class="dash-card p-3 mb-3">'
+               + '<div class="d-flex justify-content-between align-items-center">'
+               + '<h5 class="m-0 fw-bold">Panel Admin</h5>'
+               + '<div>'
+               + '<button class="btn btn-sm btn-primary me-2" onclick="openUsulanMasuk()">Usulan Masuk</button>'
+               + '<button class="btn btn-sm btn-success me-2" onclick="openRekap()">Rekap & Export</button>'
+               + '</div>'
+               + '</div>'
+               + '</div>';
+      html += '<div id="adminSummaryArea" class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat ringkasan...</div></div>';
+
+      target.innerHTML = html;
+
+      google.script.run.withSuccessHandler(function(list) {
+        var pendingCount = (list && list.length) ? list.length : 0;
+        var html = '<div class="row g-3">'
+                 + '<div class="col-md-4"><div class="p-3 border rounded text-center"><div class="muted small">Total PENDING</div><div class="fs-4 fw-bold text-warning">' + pendingCount + '</div></div></div>'
+                 + '<div class="col-md-4"><div class="p-3 border rounded text-center"><div class="muted small">Status</div><div class="muted small">Verifikasi untuk update status</div></div></div>'
+                 + '<div class="col-md-4"><div class="p-3 border rounded text-center"><div class="muted small">Rekap</div><div class="muted small">Lihat statistik & export</div></div></div>'
+                 + '</div>';
+        document.getElementById('adminSummaryArea').innerHTML = html;
+      }).getPendingUsulan();
+    }
+
+    // ========== ADMIN: USULAN MASUK ==========
+    function openUsulanMasuk() {
+      var target = document.getElementById('dashboardContent');
+      target.innerHTML = '<div class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat usulan masuk...</div></div>';
+
+      google.script.run.withSuccessHandler(function(list) {
+        if (!list || list.length === 0) {
+          target.innerHTML = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center">'
+                           + '<h5 class="m-0 fw-bold">Usulan Masuk</h5>'
+                           + '<button class="btn btn-sm btn-secondary" onclick="renderAdminView()">Kembali</button>'
+                           + '</div>'
+                           + '<div class="dash-card p-3"><div class="muted">Tidak ada usulan masuk (PENDING).</div></div>';
+          return;
+        }
+
+        renderUsulanMasuk(list);
+      }).withFailureHandler(function(e) {
+        target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0">Gagal memuat usulan masuk.</div></div>';
+        console.error(e);
+      }).getPendingUsulan();
+    }
+
+    function renderUsulanMasuk(list) {
+      var html = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center">'
+               + '<h5 class="m-0 fw-bold">Usulan Masuk (PENDING)</h5>'
+               + '<button class="btn btn-sm btn-secondary" onclick="renderAdminView()">Kembali</button>'
+               + '</div>'
+               + '<div class="dash-card"><div class="table-responsive"><table class="table table-sm mb-0">'
+               + '<thead><tr><th>Tanggal</th><th>Unit</th><th>Nama</th><th>NIP</th><th>Jenis</th><th>Tanda Terima</th><th>Aksi</th></tr></thead><tbody>';
+
+      list.forEach(function(item) {
+        html += '<tr>'
+             + '<td>' + item.tanggal + '</td>'
+             + '<td>' + item.unit + '</td>'
+             + '<td>' + item.nama + '</td>'
+             + '<td>' + item.nip + '</td>'
+             + '<td>' + item.jenis + '</td>'
+             + '<td><small class="font-monospace">' + item.receipt + '</small></td>'
+             + '<td><button class="btn btn-sm btn-primary" onclick="pindahKeVerifikasi(\'' + item.receipt + '\')">Verifikasi</button></td>'
+             + '</tr>';
+      });
+
+      html += '</tbody></table></div></div>';
+      document.getElementById('dashboardContent').innerHTML = html;
+    }
+
+    function pindahKeVerifikasi(receiptId) {
+      VERIFIKASI_CONTEXT = receiptId;
+      console.log('Verifikasi context set to: ' + receiptId);
+      setTimeout(function() {
+        openVerifikasi();
+      }, 100);
+    }
+
+    // ========== ADMIN: SUB MENU VERIFIKASI ==========
+    function openVerifikasi() {
+      if (!VERIFIKASI_CONTEXT) {
+        console.error('No verifikasi context');
+        document.getElementById('dashboardContent').innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger">Tidak ada usulan yang dipilih untuk diverifikasi.</div></div>';
+        return;
+      }
+
+      var target = document.getElementById('dashboardContent');
+      target.innerHTML = '<div class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat detail usulan...</div></div>';
+
+      google.script.run.withSuccessHandler(function(res) {
+        console.log('Response dari backend:', res);
+        
+        if (res && res.success) {
+          var d = res;
+          var html = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center">'
+                   + '<h5 class="m-0 fw-bold">Verifikasi Usulan</h5>'
+                   + '<button class="btn btn-sm btn-secondary" onclick="openUsulanMasuk()">Kembali ke Usulan Masuk</button>'
+                   + '</div>';
+
+          html += '<div class="dash-card p-3">'
+               + '<div class="row mb-3">'
+               + '<div class="col-md-6"><small class="muted">Nama</small><div class="fw-bold">' + (d.nama || '-') + '</div></div>'
+               + '<div class="col-md-6"><small class="muted">NIP</small><div>' + (d.nip || '-') + '</div></div>'
+               + '</div>'
+               + '<div class="row mb-3">'
+               + '<div class="col-md-6"><small class="muted">Pangkat</small><div>' + (d.pangkat || '-') + '</div></div>'
+               + '<div class="col-md-6"><small class="muted">Jabatan</small><div>' + (d.jabatan || '-') + '</div></div>'
+               + '</div>'
+               + '<div class="row mb-3">'
+               + '<div class="col-md-4"><small class="muted">Kategori</small><div>' + (d.kategori || '-') + '</div></div>'
+               + '<div class="col-md-4"><small class="muted">Jenjang</small><div>' + (d.jenjang || '-') + '</div></div>'
+               + '<div class="col-md-4"><small class="muted">Jenis Usulan</small><div>' + (d.jenis || '-') + '</div></div>'
+               + '</div>'
+               + '<div class="border-top pt-3 mb-3">'
+               + '<small class="muted d-block mb-2"><strong>Dokumen yang Diunggah:</strong></small>'
+               + '<ul class="mb-0">';
+
+          if (d.usulanUrl) html += '<li><a href="' + d.usulanUrl + '" target="_blank"><i class="fa-solid fa-file-pdf me-1"></i> Surat Usulan</a></li>';
+          if (d.rekomUrl) html += '<li><a href="' + d.rekomUrl + '" target="_blank"><i class="fa-solid fa-file-pdf me-1"></i> Rekomendasi</a></li>';
+          if (d.sptjmUrl) html += '<li><a href="' + d.sptjmUrl + '" target="_blank"><i class="fa-solid fa-file-pdf me-1"></i> SPTJM</a></li>';
+          if (d.serkomUrl) html += '<li><a href="' + d.serkomUrl + '" target="_blank"><i class="fa-solid fa-file-pdf me-1"></i> SERKOM</a></li>';
+          if (d.petaUrl) html += '<li><a href="' + d.petaUrl + '" target="_blank"><i class="fa-solid fa-file-pdf me-1"></i> Peta Jabatan</a></li>';
+
+          html += '</ul></div>'
+               + '<div class="d-flex gap-2">'
+               + '<button class="btn btn-success" onclick="verifikasiDiterima()"><i class="fa-solid fa-check me-1"></i> DITERIMA</button>'
+               + '<button class="btn btn-danger" onclick="verifikasiTolak()"><i class="fa-solid fa-times me-1"></i> DITOLAK</button>'
+               + '</div>'
+               + '</div>';
+
+          html += '<div id="formTolakArea" class="hidden dash-card p-3 mt-3">'
+               + '<label class="form-label small fw-bold">Catatan Penolakan (Wajib) *</label>'
+               + '<textarea id="catatanTolakInput" class="form-control" rows="3" placeholder="Jelaskan alasan penolakan..."></textarea>'
+               + '<div class="mt-2 d-flex justify-content-between">'
+               + '<button class="btn btn-outline-secondary" onclick="batalTolak()">Batal</button>'
+               + '<button class="btn btn-danger" onclick="konfirmTolak()">Kirim Penolakan</button>'
+               + '</div>'
+               + '</div>';
+
+          target.innerHTML = html;
+        } else {
+          var errMsg = res && res.error ? res.error : 'Unknown Error';
+          target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0"><strong>Gagal memuat detail usulan:</strong> ' + errMsg + '</div></div>'
+                           + '<button class="btn btn-sm btn-secondary mt-2" onclick="openUsulanMasuk()">Kembali</button>';
+        }
+      }).withFailureHandler(function(e) {
+        console.error('Backend error:', e);
+        target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0"><strong>Terjadi kesalahan server:</strong> ' + e.toString() + '</div></div>'
+                         + '<button class="btn btn-sm btn-secondary mt-2" onclick="openUsulanMasuk()">Kembali</button>';
+      }).getUsulanDetail(VERIFIKASI_CONTEXT);
+    }
+
+    function verifikasiDiterima() {
+      if (!confirm('Terima usulan ini?')) return;
+      toggleLoading(true);
+      google.script.run.withSuccessHandler(function(r) {
+        toggleLoading(false);
+        if (r && r.success) {
+          alert('Usulan DITERIMA.');
+          VERIFIKASI_CONTEXT = null;
+          openUsulanMasuk();
+        } else {
+          alert('Gagal: ' + (r && r.error || 'Unknown'));
+        }
+      }).withFailureHandler(function(e) {
+        toggleLoading(false);
+        console.error(e);
+        alert('Terjadi kesalahan: ' + e.toString());
+      }).verifyUsulan(VERIFIKASI_CONTEXT, 'DITERIMA', '-');
+    }
+
+    function verifikasiTolak() {
+      document.getElementById('formTolakArea').classList.remove('hidden');
+    }
+
+    function batalTolak() {
+      document.getElementById('formTolakArea').classList.add('hidden');
+      document.getElementById('catatanTolakInput').value = '';
+    }
+
+    function konfirmTolak() {
+      var catatan = document.getElementById('catatanTolakInput').value.trim();
+      if (!catatan) {
+        alert('Catatan penolakan wajib diisi.');
+        return;
+      }
+      if (!confirm('Tolak usulan dengan catatan ini?')) return;
+
+      toggleLoading(true);
+      google.script.run.withSuccessHandler(function(r) {
+        toggleLoading(false);
+        if (r && r.success) {
+          alert('Usulan DITOLAK.');
+          VERIFIKASI_CONTEXT = null;
+          openUsulanMasuk();
+        } else {
+          alert('Gagal: ' + (r && r.error || 'Unknown'));
+        }
+      }).withFailureHandler(function(e) {
+        toggleLoading(false);
+        console.error(e);
+        alert('Terjadi kesalahan: ' + e.toString());
+      }).verifyUsulan(VERIFIKASI_CONTEXT, 'DITOLAK', catatan);
+    }
+
+    // ========== ADMIN: REKAP & EXPORT ==========
+    function openRekap() {
+      var target = document.getElementById('dashboardContent');
+      target.innerHTML = '<div class="dash-card p-3"><div class="muted"><i class="fa-solid fa-spinner fa-spin"></i> Memuat rekap...</div></div>';
+
+      google.script.run.withSuccessHandler(function(obj) {
+        if (!obj) {
+          target.innerHTML = '<div class="dash-card p-3"><div class="muted">Tidak ada data rekap.</div></div>';
+          return;
+        }
+
+        var html = '<div class="dash-card p-3 mb-3">'
+                 + '<div class="d-flex justify-content-between align-items-center mb-3">'
+                 + '<h5 class="m-0 fw-bold">Rekap Usulan</h5>'
+                 + '<div>'
+                 + '<button class="btn btn-sm btn-secondary me-2" onclick="renderAdminView()">Kembali</button>'
+                 + '<button class="btn btn-sm btn-primary" onclick="openExportForm()">Export XLSX</button>'
+                 + '</div>'
+                 + '</div>';
+
+        html += '<div class="row mb-3">'
+             + '<div class="col-md-3"><div class="p-3 border rounded text-center"><small class="muted">Total</small><div class="fs-4 fw-bold">' + (obj.summary.total || 0) + '</div></div></div>'
+             + '<div class="col-md-3"><div class="p-3 border rounded text-center"><small class="muted text-warning">PENDING</small><div class="fs-4 fw-bold text-warning">' + (obj.summary.pending || 0) + '</div></div></div>'
+             + '<div class="col-md-3"><div class="p-3 border rounded text-center"><small class="muted text-success">DITERIMA</small><div class="fs-4 fw-bold text-success">' + (obj.summary.diterima || 0) + '</div></div></div>'
+             + '<div class="col-md-3"><div class="p-3 border rounded text-center"><small class="muted text-danger">DITOLAK</small><div class="fs-4 fw-bold text-danger">' + (obj.summary.ditolak || 0) + '</div></div></div>'
+             + '</div>'
+             + '</div>';
+
+        html += '<div class="dash-card"><div class="table-responsive"><table class="table table-sm mb-0">'
+             + '<thead><tr><th>Unit Kerja</th><th>Total</th><th>PENDING</th><th>DITERIMA</th><th>DITOLAK</th></tr></thead><tbody>';
+
+        Object.keys(obj.units).sort().forEach(function(unit) {
+          var u = obj.units[unit];
+          html += '<tr>'
+               + '<td class="fw-bold">' + unit + '</td>'
+               + '<td>' + u.total + '</td>'
+               + '<td class="text-warning fw-bold">' + u.pending + '</td>'
+               + '<td class="text-success fw-bold">' + u.diterima + '</td>'
+               + '<td class="text-danger fw-bold">' + u.ditolak + '</td>'
+               + '</tr>';
+        });
+
+        html += '</tbody></table></div></div>';
+        target.innerHTML = html;
+      }).withFailureHandler(function(e) {
+        target.innerHTML = '<div class="dash-card p-3"><div class="alert alert-danger mb-0">Gagal memuat rekap.</div></div>';
+        console.error(e);
+      }).getRekap('', '');
+    }
+
+    function openExportForm() {
+      loadAllUnits();
+      
+      var target = document.getElementById('dashboardContent');
+      var html = '<div class="dash-card p-3 mb-3 d-flex justify-content-between align-items-center">'
+               + '<h5 class="m-0 fw-bold">Export Data Rekap</h5>'
+               + '<button class="btn btn-sm btn-secondary" onclick="openRekap()">Kembali</button>'
+               + '</div>'
+               + '<div class="dash-card p-3">'
+               + '<p class="text-muted small">Pilih filter untuk data yang ingin diexport</p>'
+               + '<div class="row g-3">'
+               + '<div class="col-md-6">'
+               + '<label class="form-label small fw-bold">Filter Status</label>'
+               + '<select id="filterStatus" class="form-select">'
+               + '<option value="">-- Semua Status --</option>'
+               + '<option value="PENDING">PENDING</option>'
+               + '<option value="DITERIMA">DITERIMA</option>'
+               + '<option value="DITOLAK">DITOLAK</option>'
+               + '</select>'
+               + '</div>'
+               + '<div class="col-md-6">'
+               + '<label class="form-label small fw-bold">Filter Unit Kerja</label>'
+               + '<select id="filterUnit" class="form-select">'
+               + '<option value="">-- Semua Unit --</option>';
+
+      if (allUnits && allUnits.length > 0) {
+        allUnits.forEach(function(unit) {
+          html += '<option value="' + unit + '">' + unit + '</option>';
+        });
+      }
+
+      html += '</select>'
+           + '</div>'
+           + '</div>'
+           + '<div class="mt-3 d-flex justify-content-between">'
+           + '<button class="btn btn-outline-secondary" onclick="openRekap()">Batal</button>'
+           + '<button class="btn btn-primary" onclick="prosesExport()"><i class="fa-solid fa-download me-1"></i> Export XLSX</button>'
+           + '</div>'
+           + '</div>';
+
+      target.innerHTML = html;
+    }
+
+    function prosesExport() {
+      var status = (document.getElementById('filterStatus').value || '').trim();
+      var unit = (document.getElementById('filterUnit').value || '').trim();
+
+      console.log('Export dengan filter - Status: ' + status + ', Unit: ' + unit);
+
+      if (!status && !unit) {
+        var msg = 'Export SEMUA data (tanpa filter)?';
+      } else {
+        var msg = 'Export data dengan filter:\n- Status: ' + (status || 'Semua') + '\n- Unit: ' + (unit || 'Semua');
+      }
+
+      if (!confirm(msg)) return;
+
+      toggleLoading(true);
+      google.script.run.withSuccessHandler(function(res) {
+        toggleLoading(false);
+        console.log('Export response:', res);
+        
+        if (res && res.success && res.url) {
+          window.open(res.url, '_blank');
+          alert('File telah dibuat dan siap didownload.');
+        } else {
+          alert('Gagal export: ' + (res && res.error || 'Unknown Error'));
+        }
+      }).withFailureHandler(function(e) {
+        toggleLoading(false);
+        console.error('Export error:', e);
+        alert('Terjadi kesalahan saat export: ' + e.toString());
+      }).exportRekapXlsx(status, unit);
+    }
+
+    // ========== EVENT LISTENERS ==========
+    document.getElementById('password').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doLogin();
+    });
+  </script>
+</body>
+</html>
